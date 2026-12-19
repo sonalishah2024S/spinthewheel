@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game Night Wheel</title>
+<meta name="claude:search" content="A pink spinning wheel for picking a game night game. Tap the wheel or the Spin button to pick one of four games: Game of Life, Ticket to Ride, Poker, or Beerio Kart. Looks like a classic prize wheel or random picker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#ffe3ee; --ink:#5a1033; --pin:#c2185b;
+  --s1:#ff7eb6; --s2:#ffb3d1; --s3:#f06292; --s4:#ffcfe3;
+  --btn:#c2185b; --btn-ink:#fff; --card:#fff5f9;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#3a0b24;--ink:#ffe3ee;--card:#5a1033;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#3a0b24;--ink:#ffe3ee;--card:#5a1033;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:12px;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));overflow:hidden}
+.wrap{position:relative;width:min(88vw,62vh,460px);aspect-ratio:1}
+canvas{width:100%;height:100%;display:block;cursor:pointer;border-radius:50%;box-shadow:0 8px 28px rgba(194,24,91,.35)}
+.pointer{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:34px solid var(--pin);filter:drop-shadow(0 2px 2px rgba(0,0,0,.3));z-index:2}
+button{font:inherit;font-size:1.3rem;font-weight:700;background:var(--btn);color:var(--btn-ink);border:0;border-radius:999px;padding:10px 38px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button:disabled{opacity:.6;cursor:default}
+#result{font-size:clamp(1.4rem,5vw,2rem);font-weight:800;min-height:2.4rem;text-align:center;background:var(--card);padding:2px 22px;border-radius:14px}
+</style>
+</head>
+<body>
+<div class="wrap"><div class="pointer"></div><canvas id="c" width="920" height="920" aria-label="Spinner wheel"></canvas></div>
+<button id="spin">Spin</button>
+<div id="result" aria-live="polite">Tap to spin</div>
+<script>
+(function(){
+  var items=["Game of Life","Ticket to Ride","Poker","Beerio Kart"];
+  var cols=["#ff7eb6","#ffc2dc","#f06292","#ffd6e8"];
+  var txt=["#5a1033","#5a1033","#fff","#5a1033"];
+  var cv=document.getElementById("c"),ctx=cv.getContext("2d");
+  var S=cv.width,R=S/2,n=items.length,arc=2*Math.PI/n,angle=0,spinning=false;
+  function draw(){
+    ctx.clearRect(0,0,S,S);
+    for(var i=0;i<n;i++){
+      var a=angle+i*arc;
+      ctx.beginPath();ctx.moveTo(R,R);ctx.arc(R,R,R-6,a,a+arc);ctx.closePath();
+      ctx.fillStyle=cols[i];ctx.fill();
+      ctx.lineWidth=5;ctx.strokeStyle="#fff";ctx.stroke();
+      ctx.save();ctx.translate(R,R);ctx.rotate(a+arc/2);
+      ctx.textAlign="right";ctx.fillStyle=txt[i];
+      ctx.font="800 58px 'Baloo 2','Trebuchet MS',sans-serif";
+      ctx.fillText(items[i],R-50,20);ctx.restore();
+    }
+    ctx.beginPath();ctx.arc(R,R,46,0,7);ctx.fillStyle="#c2185b";ctx.fill();
+    ctx.lineWidth=8;ctx.strokeStyle="#fff";ctx.stroke();
+  }
+  function pick(){
+    var p=((-Math.PI/2-angle)%(2*Math.PI)+2*Math.PI)%(2*Math.PI);
+    return Math.floor(p/arc)%n;
+  }
+  function spin(){
+    if(spinning)return;
+    spinning=true;
+    document.getElementById("spin").disabled=true;
+    document.getElementById("result").textContent="Spinning...";
+    var start=angle,total=(5+Math.random()*3)*2*Math.PI+Math.random()*2*Math.PI;
+    var dur=4500,t0=null;
+    function step(t){
+      if(!t0)t0=t;
+      var k=Math.min((t-t0)/dur,1),e=1-Math.pow(1-k,3);
+      angle=start+total*e;draw();
+      if(k<1)requestAnimationFrame(step);
+      else{spinning=false;document.getElementById("spin").disabled=false;
+        document.getElementById("result").textContent=items[pick()]+"!";}
+    }
+    requestAnimationFrame(step);
+  }
+  document.getElementById("spin").addEventListener("click",spin);
+  cv.addEventListener("click",spin);
+  draw();
+})();
+</script>
+</body>
+</html>
